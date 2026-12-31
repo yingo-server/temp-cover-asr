@@ -1,25 +1,35 @@
 # -*- coding: utf-8 -*-
-"""在 GitHub CI（ubuntu-latest, 7GB RAM）上用 faster-whisper 转写翻唱音轨，
-输出逐句时间轴 transcript.txt 与 transcript.srt，作为构建产物上传。
-本地 3.9GB 内存跑 medium/large 会 OOM；CI 内存更充裕。"""
-import os, sys
+"""在 GitHub CI（ubuntu-latest, 7GB RAM）上用 faster-whisper 转写翻唱音轨。
+结果直接打印到 Actions 日志（artifact 存储配额受限，不上传产物）。"""
+import av
+import numpy as np
 from faster_whisper import WhisperModel
 
 AUDIO = "audio/p2_cover.mp3"
-OUT_TXT = "transcript.txt"
-OUT_SRT = "transcript.srt"
+
+# 显式解码为 16k 单声道 numpy，避免 PyAV 解码 mp3 异常
+def load_audio(path, sr=16000):
+    container = av.open(path)
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=sr)
+    chunks = []
+    for frame in container.decode(audio=0):
+        frame = resampler.resample(frame)[0]
+        arr = frame.to_ndarray().astype(np.float32) / 32768.0
+        chunks.append(arr.reshape(-1))
+    return np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+
+audio = load_audio(AUDIO)
+print(f"[debug] samples={len(audio)} duration={len(audio)/16000:.2f}s rms={np.sqrt((audio**2).mean()):.4f}")
 
 model = WhisperModel("medium", device="cpu", compute_type="int8")
-segments, info = model.transcribe(AUDIO, language="zh", vad_filter=True, beam_size=5)
+segments, info = model.transcribe(
+    audio, language="zh", vad_filter=False, beam_size=5, condition_on_previous_text=False
+)
+print(f"[debug] detected_language={info.language} prob={info.language_probability:.2f}")
 
-lines, srt = [], []
-for i, seg in enumerate(segments, start=1):
+lines, n = [], 0
+for seg in segments:
+    n += 1
     lines.append(f"[{seg.start:7.2f} -> {seg.end:7.2f}] {seg.text.strip()}")
-    def ts(t):
-        h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60
-        return f"{h:02d}:{m:02d}:{s:06.3f}".replace(".", ",")
-    srt.append(f"{i}\n{ts(seg.start)} --> {ts(seg.end)}\n{seg.text.strip()}\n")
-
-open(OUT_TXT, "w", encoding="utf-8").write("\n".join(lines))
-open(OUT_SRT, "w", encoding="utf-8").write("\n".join(srt))
+print(f"[debug] segments={n}")
 print("\n".join(lines))

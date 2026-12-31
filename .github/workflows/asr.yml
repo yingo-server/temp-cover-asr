@@ -2,7 +2,7 @@ name: asr-cover
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
@@ -15,13 +15,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install faster-whisper
-        run: pip install -q faster-whisper
+        run: pip install -q faster-whisper av
       - name: Transcribe cover
         run: python asr.py
-      - name: Upload transcript artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: transcript
-          path: |
-            transcript.txt
-            transcript.srt
