@@ -5,7 +5,7 @@ from faster_whisper import WhisperModel
 
 AUDIO = "audio.wav"
 
-model = WhisperModel("medium", device="cpu", compute_type="int8")
+model = WhisperModel("large-v3", device="cpu", compute_type="int8")
 segments, info = model.transcribe(
     AUDIO, language="zh", vad_filter=False, beam_size=5, condition_on_previous_text=False
 )
