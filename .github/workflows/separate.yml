@@ -1,0 +1,34 @@
+name: separate-stems
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+jobs:
+  separate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install demucs (CPU torch)
+        run: pip install -q demucs
+      - name: Separate vocals / instrumental
+        run: python -m demucs --two-stems=vocals -o separated audio/orig.mp3
+      - name: Encode instrumental stem
+        run: |
+          ffmpeg -y -loglevel error -i separated/htdemucs/orig/no_vocals.wav \
+            -c:a libmp3lame -b:a 192k audio/instrumental.mp3
+          ls -l audio/instrumental.mp3
+      - name: Commit stem back to repo
+        run: |
+          git config user.name "actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add audio/instrumental.mp3
+          git commit -m "add instrumental stem (demucs)" || echo "nothing to commit"
+          git push
