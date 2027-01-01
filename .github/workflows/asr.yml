@@ -23,7 +23,7 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Install faster-whisper
-        run: pip install -q faster-whisper
+        run: pip install -q faster-whisper soundfile
       - name: Normalize audio
         run: ffmpeg -y -i audio/p2_cover.mp3 -ar 16000 -ac 1 -c:a pcm_s16le audio.wav
       - name: Transcribe cover
