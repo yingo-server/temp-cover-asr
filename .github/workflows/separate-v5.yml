@@ -1,0 +1,45 @@
+name: separate-v5
+
+on:
+  workflow_dispatch:
+
+jobs:
+  separate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install demucs (CPU torch)
+        run: pip install -q numpy scipy demucs soundfile
+      - name: Separate vocals / instrumental
+        run: python -m demucs --two-stems=vocals -o separated audio/p2_v5.mp3
+      - name: Report vocal stem energy
+        run: |
+          python - <<'PY'
+          import soundfile as sf, numpy as np, glob
+          v = glob.glob("separated/htdemucs/p2_v5/vocals.wav")[0]
+          x, sr = sf.read(v, dtype="float32")
+          if x.ndim > 1: x = x.mean(axis=1)
+          print(f"[vocal] sr={sr} len={len(x)/sr:.2f}s rms={np.sqrt((x**2).mean()):.4f} peak={np.abs(x).max():.4f}")
+          # 分段 RMS（秒）
+          hop=sr
+          for i in range(0, len(x)-hop, hop*10):
+            seg=x[i:i+hop*10]
+            print(f"[vocal] {i/sr:6.1f}-{(i+len(seg))/sr:6.1f} rms={np.sqrt((seg**2).mean()):.4f}")
+          PY
+      - name: Encode vocal stem
+        run: |
+          ffmpeg -y -loglevel error -i separated/htdemucs/p2_v5/vocals.wav -c:a libmp3lame -b:a 192k audio/vocals_v5.mp3
+          ls -l audio/vocals_v5.mp3
+      - name: Commit stem back to repo
+        run: |
+          git config user.name "actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add audio/vocals_v5.mp3
+          git commit -m "add v5 vocal stem" || echo "nothing to commit"
+          git push
