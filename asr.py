@@ -12,7 +12,7 @@ if audio.ndim > 1:
 
 model = WhisperModel("large-v3", device="cpu", compute_type="int8")
 segments, info = model.transcribe(
-    AUDIO, language="zh", vad_filter=False, beam_size=5, condition_on_previous_text=False
+    audio, language="zh", vad_filter=False, beam_size=5, condition_on_previous_text=False
 )
 print(f"[debug] detected_language={info.language} prob={info.language_probability:.2f}")
 
