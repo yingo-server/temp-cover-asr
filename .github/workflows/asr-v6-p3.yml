@@ -1,0 +1,45 @@
+name: asr-v6-p3
+
+on:
+  workflow_dispatch:
+
+jobs:
+  asr-p2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install faster-whisper
+        run: pip install -q faster-whisper soundfile
+      - name: Normalize P2 vocal stem
+        run: ffmpeg -y -i audio/vocals_v6.mp3 -ar 16000 -ac 1 -c:a pcm_s16le p2.wav
+      - name: Transcribe P2 (zh)
+        env:
+          AUDIO: p2.wav
+          LANG: zh
+        run: python asr_v6.py
+
+  asr-p3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install faster-whisper
+        run: pip install -q faster-whisper soundfile
+      - name: Normalize P3 vocal stem
+        run: ffmpeg -y -i audio/vocals_p3.mp3 -ar 16000 -ac 1 -c:a pcm_s16le p3.wav
+      - name: Transcribe P3 (en)
+        env:
+          AUDIO: p3.wav
+          LANG: en
+        run: python asr_v6.py
