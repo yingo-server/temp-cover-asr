@@ -61,6 +61,8 @@ jobs:
           git config user.name "actions"
           git config user.email "actions@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/yingo-server/temp-cover-asr.git
+          git fetch origin master
+          git rebase origin/master || git rebase --abort
           git add audio/vocals_v6.mp3 audio/vocals_p3.mp3
           git commit -m "add v6 P2 / v1 P3 vocal stems" || echo "nothing to commit"
           git push
